@@ -68,14 +68,15 @@ TEXT = {
     "en": {"world": "WORLD", "next": "A new world in 1 hour", "follow": "Follow Lumo"},
 }
 
-MUSIC_STYLES = ["ambient", "ambient", "strings", "kalimba", "piano"]
+CALM_STYLES = ["ambient", "ambient", "strings", "kalimba", "piano"]
+FUN_STYLES = ["chiptune", "pop", "funk", "latin", "cartoon", "synthwave", "disco", "ska"]
 
 
 def _seed(*parts) -> int:
     return int(hashlib.sha256("|".join(map(str, parts)).encode()).hexdigest()[:12], 16)
 
 
-def plan_day(day: date, lang: str = "tr", count: int = 24, salt: str = "lumo") -> list[dict]:
+def plan_day(day: date, lang: str = "tr", count: int = 24, salt: str = "lumo", music: str = "fun") -> list[dict]:
     r = random.Random(_seed(salt, day.isoformat(), "plan"))
     reps = -(-count // len(SCENES))
     for _ in range(200):
@@ -85,6 +86,14 @@ def plan_day(day: date, lang: str = "tr", count: int = 24, salt: str = "lumo") -
             break
     hooks = list(range(len(HOOKS["tr"])))
     r.shuffle(hooks)
+    styles = FUN_STYLES[:] if music == "fun" else CALM_STYLES[:]
+    pool = []
+    while len(pool) < count:
+        chunk = styles[:]
+        r.shuffle(chunk)
+        if pool and chunk[0] == pool[-1]:
+            chunk.append(chunk.pop(0))
+        pool += chunk
     worlds, prev_pal = [], -1
     for h in range(count):
         wr = random.Random(_seed(salt, day.isoformat(), h))
@@ -105,7 +114,7 @@ def plan_day(day: date, lang: str = "tr", count: int = 24, salt: str = "lumo") -
             "duration": round(wr.uniform(21, 27), 1),
             "whale": wr.random() < 0.35 and scene not in ("blackhole",),
             "planet": wr.random() < 0.55 and scene not in ("ring", "blackhole"),
-            "music_style": wr.choice(MUSIC_STYLES),
+            "music_style": pool[h],
             "lang": lang,
         }
         w["place"] = f"{name} {LABEL[lang][scene]}"
