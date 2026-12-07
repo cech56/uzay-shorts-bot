@@ -10,7 +10,9 @@ import time
 
 import requests
 
-API = "https://graph.instagram.com/v25.0"
+IG_API = "https://graph.instagram.com/v25.0"
+FB_API = "https://graph.facebook.com/v25.0"
+API = IG_API
 RUPLOAD = "https://rupload.facebook.com/ig-api-upload/v25.0"
 
 
@@ -37,7 +39,18 @@ def token() -> str:
 
 
 def me(tok: str) -> dict:
-    return _check(requests.get(f"{API}/me", params={"fields": "user_id,username", "access_token": tok}, timeout=30))
+    """Instagram Login token'ı (IG...) graph.instagram.com, Facebook/sistem kullanıcısı token'ı (EAA...)
+    graph.facebook.com üzerinden çalışır. İkincisinde hesap numarası IG_USER_ID'den gelir."""
+    global API
+    if tok.startswith("IG"):
+        API = IG_API
+        return _check(requests.get(f"{API}/me", params={"fields": "user_id,username", "access_token": tok}, timeout=30))
+    API = FB_API
+    uid = os.environ.get("IG_USER_ID", "").strip()
+    if not uid:
+        raise SystemExit("Facebook türü token için IG_USER_ID (Instagram hesap numarası) gerekli.")
+    info = _check(requests.get(f"{API}/{uid}", params={"fields": "username", "access_token": tok}, timeout=30))
+    return {"user_id": uid, "username": info.get("username")}
 
 
 def publish_reel(tok: str, path: str, caption: str, log=print) -> str:
