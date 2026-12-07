@@ -3,3 +3,4 @@ google-auth>=2.40
 pyyaml>=6
 numpy>=2.0
 pillow>=11
+requests>=2.32

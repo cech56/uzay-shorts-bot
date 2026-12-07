@@ -50,3 +50,14 @@ Manzara botuyla aynı Google projesi kullanılıyor. Günlük yükleme sınırı
 ## Dürüst notlar
 - YouTube, birbirine çok benzeyen seri üretim videoların **para kazanmasını** kısıtlayabiliyor. Bu yüzden her videoda sahne, renk, olay ve müzik değişiyor. Ama garanti yok. İlk haftalarda izlenme ve yorumlara bakıp ayarlamak lazım.
 - `made_for_kids: false` ayarlı (genel izleyici). Kanalı özellikle çocuklara yönelik yaparsan bunu `true` yapman yasal olarak gerekir.
+
+## Instagram Reels (isteğe bağlı)
+Bot her saat başı, YouTube'daki videonun aynısını Instagram'a Reels olarak da paylaşır. `IG_ACCESS_TOKEN` secret'ı eklenmezse bu kısım sessizce atlanır.
+
+1. Instagram hesabını **profesyonel** yap: Ayarlar > Hesap türü ve araçlar > Profesyonel hesaba geç > İçerik üreticisi.
+2. https://developers.facebook.com/apps > **Uygulama oluştur** > kullanım alanı olarak **Instagram API** (Instagram'da mesaj ve içerik yönetimi).
+3. Uygulama panelinde **Uygulama rolleri > Roller > Instagram Test Kullanıcıları** bölümüne Instagram kullanıcı adını ekle. Instagram'da Ayarlar > Uygulamalar ve web siteleri > **Test kullanıcısı davetleri** bölümünden daveti kabul et.
+4. Panelde **Instagram > API setup with Instagram login > Generate access tokens > Add account** > Instagram'la giriş yap > çıkan token'ı kopyala.
+5. GitHub'da `IG_ACCESS_TOKEN` adıyla secret olarak ekle.
+
+Token 60 günde bir yenilenmeli (aynı 4. adım). Instagram API ile 24 saatte en fazla 50 paylaşım yapılabilir.

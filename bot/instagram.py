@@ -1,0 +1,78 @@
+"""Instagram Reels yükleme (Instagram API with Instagram Login).
+
+Video önce Meta sunucusuna doğrudan yüklenir (resumable upload), bu yüzden videonun herkese açık bir
+adreste durması gerekmez. Adımlar: konteyner oluştur -> videoyu yükle -> işlenmesini bekle -> yayınla.
+"""
+from __future__ import annotations
+
+import os
+import time
+
+import requests
+
+API = "https://graph.instagram.com/v25.0"
+RUPLOAD = "https://rupload.facebook.com/ig-api-upload/v25.0"
+
+
+class IGError(RuntimeError):
+    pass
+
+
+def _check(r: requests.Response) -> dict:
+    try:
+        data = r.json()
+    except ValueError:
+        raise IGError(f"HTTP {r.status_code}: {r.text[:300]}")
+    if r.status_code >= 400 or "error" in data:
+        err = data.get("error", {})
+        raise IGError(f"HTTP {r.status_code}: {err.get('message', data)} (kod {err.get('code')}, {err.get('error_subcode')})")
+    return data
+
+
+def token() -> str:
+    t = os.environ.get("IG_ACCESS_TOKEN", "").strip()
+    if not t:
+        raise SystemExit("IG_ACCESS_TOKEN secret'ı eklenmemiş.")
+    return t
+
+
+def me(tok: str) -> dict:
+    return _check(requests.get(f"{API}/me", params={"fields": "user_id,username", "access_token": tok}, timeout=30))
+
+
+def publish_reel(tok: str, path: str, caption: str, log=print) -> str:
+    user = me(tok)
+    uid = user["user_id"]
+    c = _check(requests.post(f"{API}/{uid}/media", data={
+        "media_type": "REELS", "upload_type": "resumable", "caption": caption, "share_to_feed": "true",
+        "access_token": tok}, timeout=60))
+    cid = c["id"]
+    size = os.path.getsize(path)
+    with open(path, "rb") as f:
+        body = f.read()
+    r = requests.post(f"{RUPLOAD}/{cid}", data=body, timeout=600, headers={
+        "Authorization": f"OAuth {tok}", "offset": "0", "file_size": str(size), "Content-Type": "application/octet-stream"})
+    if r.status_code == 404:  # sürüm yolu kabul edilmezse sürümsüz dene
+        r = requests.post(f"https://rupload.facebook.com/ig-api-upload/{cid}", data=body, timeout=600, headers={
+            "Authorization": f"OAuth {tok}", "offset": "0", "file_size": str(size), "Content-Type": "application/octet-stream"})
+    _check(r)
+    status = ""
+    for _ in range(60):  # en fazla ~10 dk işlenmesini bekle
+        s = _check(requests.get(f"{API}/{cid}", params={"fields": "status_code,status", "access_token": tok}, timeout=30))
+        status = s.get("status_code", "")
+        if status == "FINISHED":
+            break
+        if status in ("ERROR", "EXPIRED"):
+            raise IGError(f"Instagram videoyu işleyemedi: {s.get('status')}")
+        time.sleep(10)
+    else:
+        raise IGError(f"Instagram işleme zaman aşımı (durum: {status})")
+    p = _check(requests.post(f"{API}/{uid}/media_publish", data={"creation_id": cid, "access_token": tok}, timeout=60))
+    log(f"   Instagram'da yayınlandı (@{user.get('username')}): {p['id']}")
+    return p["id"]
+
+
+def refresh(tok: str) -> dict:
+    """Uzun süreli token'ın süresini uzatır (60 gün). Yeni token değeri dönebilir."""
+    return _check(requests.get(f"{API.rsplit('/', 1)[0]}/refresh_access_token",
+                               params={"grant_type": "ig_refresh_token", "access_token": tok}, timeout=30))
