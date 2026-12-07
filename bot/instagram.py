@@ -27,7 +27,8 @@ def _check(r: requests.Response) -> dict:
         raise IGError(f"HTTP {r.status_code}: {r.text[:300]}")
     if r.status_code >= 400 or "error" in data:
         err = data.get("error", {})
-        raise IGError(f"HTTP {r.status_code}: {err.get('message', data)} (kod {err.get('code')}, {err.get('error_subcode')})")
+        raise IGError(f"HTTP {r.status_code}: {err.get('message', data)} (kod {err.get('code')}, {err.get('error_subcode')}) "
+                      f"{err.get('error_user_title', '')} {err.get('error_user_msg', '')} | {data}")
     return data
 
 
@@ -80,7 +81,16 @@ def publish_reel(tok: str, path: str, caption: str, log=print) -> str:
         time.sleep(10)
     else:
         raise IGError(f"Instagram işleme zaman aşımı (durum: {status})")
-    p = _check(requests.post(f"{API}/{uid}/media_publish", data={"creation_id": cid, "access_token": tok}, timeout=60))
+    p = None
+    for attempt in range(4):  # yayınlama bazen geçici hata verir: biraz bekleyip tekrar dene
+        try:
+            p = _check(requests.post(f"{API}/{uid}/media_publish", data={"creation_id": cid, "access_token": tok}, timeout=60))
+            break
+        except IGError as e:
+            log(f"   Yayınlama denemesi {attempt + 1} başarısız: {e}")
+            if attempt == 3:
+                raise
+            time.sleep(30 * (attempt + 1))
     log(f"   Instagram'da yayınlandı (@{user.get('username')}): {p['id']}")
     return p["id"]
 
