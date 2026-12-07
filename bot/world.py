@@ -64,24 +64,24 @@ LABEL = {
 }
 
 TEXT = {
-    "tr": {"world": "DÜNYA", "next": "1 saat sonra yeni dünya", "follow": "Lumo'yu takip et"},
-    "en": {"world": "WORLD", "next": "A new world in 1 hour", "follow": "Follow Lumo"},
+    "tr": {"world": "DÜNYA", "next": "1 saat sonra yeni dünya", "follow": "Lumo ve Nova'yı takip et"},
+    "en": {"world": "WORLD", "next": "A new world in 1 hour", "follow": "Follow Lumo & Nova"},
 }
 
 STORIES = ["mountains", "ocean", "forest", "escape"]
 SKY_NAMES = ["day", "sunset", "dusk", "night", "rose"]
 STORY_HOOKS = {
     "tr": {
-        "mountains": ["Lumo dağların arasından geçiyor!", "Bu dağlar hangi gezegende?", "Lumo zirvelerin üstünde takla atıyor", "Hiçbir haritada olmayan dağlar"],
-        "ocean": ["Lumo uzay okyanusuna daldı!", "Bu denizin dibinde ne var?", "Lumo ilk kez yüzüyor", "Başka bir gezegenin okyanusu"],
-        "forest": ["Lumo yıldız meyveleri topluyor", "Bu ağaçlar ışık saçıyor!", "Kaç meyve toplayacak?", "Uzaylı ormanında bir gezinti"],
-        "escape": ["Lumo meteorlardan kaçıyor!", "Gökyüzü yanıyor, kaç Lumo!", "Kıl payı kurtuldu!", "Meteor yağmuruna yakalandı"],
+        "mountains": ["Lumo ve Nova dağların arasından geçiyor!", "Lumo dağların arasından geçiyor!", "Bu dağlar hangi gezegende?", "Lumo zirvelerin üstünde takla atıyor", "Hiçbir haritada olmayan dağlar"],
+        "ocean": ["Lumo ve Nova okyanusa daldı!", "Lumo uzay okyanusuna daldı!", "Bu denizin dibinde ne var?", "Lumo ilk kez yüzüyor", "Başka bir gezegenin okyanusu"],
+        "forest": ["Lumo ve Nova meyve topluyor!", "Lumo yıldız meyveleri topluyor", "Bu ağaçlar ışık saçıyor!", "Kaç meyve toplayacak?", "Uzaylı ormanında bir gezinti"],
+        "escape": ["Lumo ve Nova meteorlardan kaçıyor!", "Lumo meteorlardan kaçıyor!", "Gökyüzü yanıyor, kaç Lumo!", "Kıl payı kurtuldu!", "Meteor yağmuruna yakalandı"],
     },
     "en": {
-        "mountains": ["Lumo flies between the mountains!", "Which planet are these mountains on?", "Lumo does flips over the peaks", "Mountains on no map"],
-        "ocean": ["Lumo dives into a space ocean!", "What's at the bottom of this sea?", "Lumo swims for the first time", "An ocean on another planet"],
-        "forest": ["Lumo collects star fruits", "These trees are glowing!", "How many fruits will Lumo get?", "A walk through an alien forest"],
-        "escape": ["Lumo escapes a meteor shower!", "The sky is on fire, run Lumo!", "That was close!", "Caught in a meteor storm"],
+        "mountains": ["Lumo and Nova fly through the mountains!", "Lumo flies between the mountains!", "Which planet are these mountains on?", "Lumo does flips over the peaks", "Mountains on no map"],
+        "ocean": ["Lumo and Nova dive into the ocean!", "Lumo dives into a space ocean!", "What's at the bottom of this sea?", "Lumo swims for the first time", "An ocean on another planet"],
+        "forest": ["Lumo and Nova collect star fruits!", "Lumo collects star fruits", "These trees are glowing!", "How many fruits will Lumo get?", "A walk through an alien forest"],
+        "escape": ["Lumo and Nova escape the meteors!", "Lumo escapes a meteor shower!", "The sky is on fire, run Lumo!", "That was close!", "Caught in a meteor storm"],
     },
 }
 STORY_LABEL = {
@@ -166,24 +166,24 @@ def metadata(w: dict) -> dict:
         title = r.choice([
             f"{hook} 🌌 {place}",
             f"{hook}{'' if hook.endswith('?') else '…'} ✨ Dünya #{num}",
-            f"Lumo {place} içinde süzülüyor 🌌",
+            f"Lumo ve Nova {place} içinde 🌌",
         ])
         desc = (
             f"Dünya #{num}: {place}\n\n"
-            "Lumo, galaksiler arasında süzülen küçük bir gezgin. Her saat başı yeni, bilinmeyen bir dünyaya uğruyor.\n"
+            "Lumo ve arkadaşı Nova, galaksiler arasında süzülen iki küçük gezgin. Her saat başı yeni, bilinmeyen bir dünyaya uğruyorlar.\n"
             "Bir sonraki dünya 1 saat sonra. Kaçırmamak için abone ol ✨\n\n"
-            "#uzay #galaksi #samanyolu #evren #lumo #shorts"
+            "#uzay #galaksi #samanyolu #evren #lumo #nova #shorts"
         )
         tags = ["uzay", "galaksi", "samanyolu", "evren", "nebula", "lumo", "rahatlatıcı", "space", "galaxy", "shorts"]
     else:
         title = r.choice([
             f"{hook} 🌌 {place}",
             f"{hook}{'' if hook.endswith('?') else '…'} ✨ World #{num}",
-            f"Lumo drifts through the {place} 🌌",
+            f"Lumo & Nova in the {place} 🌌",
         ])
         desc = (
             f"World #{num}: {place}\n\n"
-            "Lumo is a tiny traveler drifting between galaxies, visiting a new unknown world every hour.\n"
+            "Lumo and their friend Nova are two tiny travelers drifting between galaxies, visiting a new unknown world every hour.\n"
             "The next world arrives in 1 hour. Subscribe so you don't miss it ✨\n\n"
             "#space #galaxy #milkyway #universe #lumo #shorts"
         )

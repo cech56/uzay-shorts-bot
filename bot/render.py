@@ -192,12 +192,21 @@ def vignette() -> np.ndarray:
 
 # ---------------------------------------------------------------- Lumo
 class Lumo:
-    def __init__(self, R: int, rim_color):
+    KINDS = {
+        "lumo": {"stops": [(1, .99, .94), (1, .88, .56), (1, .67, .37), (.98, .52, .32)], "glow": GOLD,
+                 "tail": (255, 205, 120), "hand": (255, 196, 112, 255), "hand2": (255, 236, 190, 255)},
+        "nova": {"stops": [(1, .97, 1), (.99, .8, .95), (.9, .58, .95), (.74, .44, .92)], "glow": np.array([1.0, 0.6, 0.9], np.float32),
+                 "tail": (255, 140, 220), "hand": (240, 160, 235, 255), "hand2": (255, 225, 250, 255)},
+    }
+
+    def __init__(self, R: int, rim_color, kind: str = "lumo"):
         self.R = R
+        self.kind = kind
+        self.K = self.KINDS[kind]
         self.states = {s: self._body(s, rim_color) for s in ("open", "half", "closed", "wow", "happy")}
         self.tails = [self._tail(i / 12) for i in range(12)]
-        self.glow = glow(R * 3.2, GOLD, 2.4, 0.42)
-        self.trail = glow(R * 0.42, GOLD, 1.6, 0.5)
+        self.glow = glow(R * 3.2, self.K["glow"], 2.4, 0.42)
+        self.trail = glow(R * 0.42, self.K["glow"], 1.6, 0.5)
         self.star_glow = glow(R * 0.9, [1, 0.95, 0.7], 2.2, 0.9)
         self.spark = glow(R * 0.22, [1, 0.97, 0.85], 1.4, 1.0)
 
@@ -211,7 +220,7 @@ class Lumo:
         d = np.sqrt(dx * dx + dy * dy)
         hl = np.sqrt((x - cx + 0.32 * R) ** 2 + (y - cy + 0.38 * R) ** 2) / (1.5 * R)
         xp = [0, 0.42, 0.82, 1.2]
-        cs = [(1, .99, .94), (1, .88, .56), (1, .67, .37), (.98, .52, .32)]
+        cs = self.K["stops"]
         col = np.stack([np.interp(hl, xp, [c[i] for c in cs]) for i in range(3)], -1).astype(np.float32)
         rim = np.clip((d / R - 0.8) / 0.2, 0, 1) * np.clip((dx * 0.6 + dy * 0.55) / R, 0, 1)
         col = col * (1 - rim[..., None] * 0.5) + rim[..., None] * np.asarray(rim_color) * 0.55
@@ -229,11 +238,20 @@ class Lumo:
         fd = ImageDraw.Draw(feat)
         # eller
         for sx in (-1, 1):
-            fd.ellipse(E(sx * 1.0, 0.38, 0.17, 0.17), fill=(255, 196, 112, 255))
-            fd.ellipse(E(sx * 1.0 - 0.04 * sx, 0.33, 0.07, 0.06), fill=(255, 236, 190, 255))
+            fd.ellipse(E(sx * 1.0, 0.38, 0.17, 0.17), fill=self.K["hand"])
+            fd.ellipse(E(sx * 1.0 - 0.04 * sx, 0.33, 0.07, 0.06), fill=self.K["hand2"])
         # anten
-        pts = [P(0.05 + 0.33 * t * t, -0.92 - 0.78 * t + 0.1 * t * t) for t in np.linspace(0, 1, 16)]
-        fd.line(pts, fill=(255, 206, 120, 255), width=int(0.075 * R * S), joint="curve")
+        if self.kind == "nova":
+            pts = [P(-0.05 - 0.25 * t * t, -0.92 - 0.6 * t + 0.1 * t * t) for t in np.linspace(0, 1, 16)]
+            fd.line(pts, fill=(240, 150, 230, 255), width=int(0.06 * R * S), joint="curve")
+            bx, by = P(0.42, -0.82)
+            bw = 0.26 * R * S
+            fd.polygon([(bx, by), (bx - bw, by - bw * 0.65), (bx - bw, by + bw * 0.65)], fill=(255, 92, 170, 255))
+            fd.polygon([(bx, by), (bx + bw, by - bw * 0.65), (bx + bw, by + bw * 0.65)], fill=(255, 92, 170, 255))
+            fd.ellipse([bx - bw * 0.28, by - bw * 0.28, bx + bw * 0.28, by + bw * 0.28], fill=(255, 190, 225, 255))
+        else:
+            pts = [P(0.05 + 0.33 * t * t, -0.92 - 0.78 * t + 0.1 * t * t) for t in np.linspace(0, 1, 16)]
+            fd.line(pts, fill=(255, 206, 120, 255), width=int(0.075 * R * S), joint="curve")
         tx, ty = pts[-1]
         rs = 0.22 * R * S
         star = []
@@ -262,6 +280,12 @@ class Lumo:
             sc = 1.15 if state == "wow" else 1.0
             ry = 0.235 * sc * (0.45 if state == "half" else 1)
             fd.ellipse(E(ex, ey + (0.1 if state == "half" else 0), 0.165 * sc, ry), fill=dark)
+            if self.kind == "nova" and state != "half":
+                for k in range(3):  # kirpikler
+                    a0 = math.radians(200 + k * 22) if sx < 0 else math.radians(340 - k * 22)
+                    x0_ = ex + math.cos(a0) * 0.16 * sc
+                    y0_ = ey + math.sin(a0) * 0.23 * sc
+                    fd.line([P(x0_, y0_), P(x0_ + math.cos(a0) * 0.09, y0_ + math.sin(a0) * 0.09)], fill=dark, width=int(0.03 * R * S))
             if state != "half":
                 fd.ellipse(E(ex - 0.055, ey - 0.09, 0.07, 0.07), fill=(255, 255, 255, 255))
                 fd.ellipse(E(ex + 0.05, ey + 0.08, 0.032, 0.032), fill=(255, 255, 255, 230))
@@ -289,7 +313,8 @@ class Lumo:
                 y = R * 0.15 + s * 3.6 * R
                 rad = 0.2 * R * (1 - s) ** 1.2 + 1
                 b = (1 - s) ** 1.4 * (0.85 if i else 1.0)
-                c = (int(255 * b), int(205 * b), int(120 * b))
+                tc_ = self.K["tail"]
+                c = (int(tc_[0] * b), int(tc_[1] * b), int(tc_[2] * b))
                 d.ellipse([(x - rad) * S, (y - rad) * S, (x + rad) * S, (y + rad) * S], fill=c)
         img = img.resize((cw, ch), Image.LANCZOS)
         return from_pil_add(blur_add(img, (0, 2, 9), (0.55, 0.5, 0.6)))

@@ -223,8 +223,8 @@ def god_rays(sun, color, rng) -> Sprite:
 
 # ------------------------------------------------------------------ Lumo çizimi (aksiyonlu)
 class Actor:
-    def __init__(self, rim):
-        self.l = Lumo(60, rim)
+    def __init__(self, rim, kind="lumo", R=60):
+        self.l = Lumo(R, rim, kind)
         R = self.l.R
         self.tails = []
         for sp in self.l.tails:
@@ -754,7 +754,10 @@ def render_adventure(w: dict, music_wav: str, out_mp4: str, preview_png: str | N
         return float(np.interp(t, grid, wv))
 
     draw, path, st, extra = STORIES[w["story"]](w, rng, nrng, sky, sun, sun_left, dur, warp)
-    actor = Actor(rgb(SKIES[w["sky"]]["stops"][1]) * 0.5 + 0.5)
+    rim_c = rgb(SKIES[w["sky"]]["stops"][1]) * 0.5 + 0.5
+    actor = Actor(rim_c)
+    nova = Actor(rim_c, "nova", 54)
+    LAG = 0.38
     vig = vignette()
     T = TEXT[lang]
     hook = text_layer([w["hook_text"]], [50], [(255, 255, 255, 255)], H * 0.15)
@@ -768,6 +771,13 @@ def render_adventure(w: dict, music_wav: str, out_mp4: str, preview_png: str | N
         x = min(max(x + dx, W * 0.1), W * 0.9)
         y = min(max(y + dy, H * 0.2), H * 0.86)
         return x, y, bv, spin, sc, boost
+
+    def nova_pos(t):
+        """Nova, Lumo'nun biraz gerisinden aynı yolu izler; kendi küçük salınımları da var."""
+        x, y, bv, spin, sc, boost = full(t - LAG)
+        x = x - bv * (warp(t) - warp(t - LAG)) * 0.35 - 70 + math.sin(t * 1.3 + 1) * 45
+        y = y + 55 + math.sin(t * 1.7) * 35
+        return min(max(x, W * 0.08), W * 0.92), min(max(y, H * 0.2), H * 0.88), bv, spin, sc * 0.95, boost
 
     nframes = int(dur * FPS)
     cmd = ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
@@ -796,6 +806,15 @@ def render_adventure(w: dict, music_wav: str, out_mp4: str, preview_png: str | N
             else:
                 stt = blink_state(t)
             tint = [0.7, 0.88, 1.0] if ("tint_line" in extra and y > extra["tint_line"]) else None
+            nx, ny, _, nspin, nsc, _ = nova_pos(t)
+            nx2, ny2, *_ = nova_pos(t + 1 / FPS)
+            nvx, nvy = (nx2 - nx) * FPS + bv * r_now, (ny2 - ny) * FPS
+            nhist = []
+            for k in range(1, 9):
+                hx, hy, *_ = nova_pos(t - k * 0.045)
+                nhist.append((hx - bv * (warp(t) - warp(t - k * 0.045)), hy))
+            nstt = "happy" if stt == "happy" else ("wow" if stt == "wow" else blink_state(t + 1.3))
+            ntint = [0.7, 0.88, 1.0] if ("tint_line" in extra and ny > extra["tint_line"]) else None
 
             def lumo_fn():
                 if "refl" in st and y < extra.get("tint_line", 0) - 30:
@@ -804,7 +823,11 @@ def render_adventure(w: dict, music_wav: str, out_mp4: str, preview_png: str | N
                     hz_ = extra["horizon"]
                     ty_ = min(hz_ + (hz_ - y) * 0.45 + 40, extra["tint_line"] - 40)
                     paste(frame, from_pil(img.resize((int(img.width * 0.8), int(img.height * 0.55)))), x, ty_, 0.28)
+                if nsc <= sc:
+                    nova.draw(frame, t + 0.7, nx, ny, nvx, nvy, nstt, nhist, ntint, spin=nspin, scale=nsc)
                 actor.draw(frame, t, x, y, vx, vy, stt, hist, tint, spin=spin, scale=sc)
+                if nsc > sc:
+                    nova.draw(frame, t + 0.7, nx, ny, nvx, nvy, nstt, nhist, ntint, spin=nspin, scale=nsc)
             st["fn"] = lumo_fn
             draw(frame, t, actor, None, hist)
             if boost > 0.15 or w["story"] == "escape":  # hız çizgileri
