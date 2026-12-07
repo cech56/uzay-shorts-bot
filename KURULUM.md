@@ -1,6 +1,6 @@
 # Lumo Uzay Shorts Botu
 
-Her akşam 21:00'de (Türkiye saati) GitHub'da kendiliğinden çalışır. **Ertesi günün 24 Short'unu** üretir ve her biri saat başında (00:00, 01:00 … 23:00) yayınlanacak şekilde YouTube'a zamanlar.
+Her gece 23:45'te (Türkiye saati) GitHub'da kendiliğinden çalışır. **Ertesi günün 24 Short'unu** üretir ve her biri saat başında (00:00, 01:00 … 23:00) yayınlanacak şekilde YouTube'a zamanlar.
 
 - **Karakter:** Lumo. Sıcak renkte parlayan, kocaman gözlü, kuyruğu kuyruklu yıldız gibi süzülen küçük bir gezgin.
 - **Her video farklı bir dünya:** 8 sahne türü var (nebula, sarmal galaksi, uçan adalar, halkalı gezegen, kristal vadi, kutup ışıkları, kara delik, ışık denizi). Bunlar 7 renk paleti, rastgele dünya adları, kayan yıldızlar, uzay balinası, gezegenler ve şaşırma anlarıyla karışır. Bir gün içinde aynı sahne arka arkaya gelmez.
@@ -37,7 +37,7 @@ Repo > **Actions > Lumo Uzay Shorts > Run workflow**: `dry_run` işaretli, `coun
 
 ### 5) Başlat
 - Bugünden başlamak için: **Run workflow** > `dry_run` işaretini kaldır > `today_from` = bir sonraki saat (ör. `23:00`).
-- Sonrasında her akşam 21:00'de kendiliğinden çalışır.
+- Sonrasında her gece 23:45'te kendiliğinden çalışır.
 
 ## Ayarlar (`config.yaml`)
 - `language: en` yaparsan yazılar ve başlıklar İngilizce olur (yabancı kitle).

@@ -2,7 +2,7 @@ name: Lumo Uzay Shorts
 
 on:
   schedule:
-    - cron: "0 18 * * *"   # her akşam 21:00 (Türkiye): ertesi günün 24 Short'unu üretir ve saat başlarına zamanlar
+    - cron: "45 20 * * *"   # her gece 23:45 (Türkiye): ertesi günün videolarını üretir ve saat başlarına zamanlar
   workflow_dispatch:
     inputs:
       dry_run:
