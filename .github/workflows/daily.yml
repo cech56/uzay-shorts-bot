@@ -1,0 +1,62 @@
+name: Lumo Uzay Shorts
+
+on:
+  schedule:
+    - cron: "0 18 * * *"   # her akşam 21:00 (Türkiye): ertesi günün 24 Short'unu üretir ve saat başlarına zamanlar
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Sadece üret, YouTube'a yükleme (test)"
+        type: boolean
+        default: true
+      count:
+        description: "Kaç video (boş = 24)"
+        required: false
+      today_from:
+        description: "Bugün bu saatten itibaren yayınla (ör. 15:00). Boş = yarın"
+        required: false
+
+permissions:
+  contents: write
+
+concurrency: { group: lumo-shorts, cancel-in-progress: false }
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: pip install -r requirements.txt
+      - name: Videoları üret ve yükle
+        env:
+          PYTHONUNBUFFERED: "1"
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: |
+          ARGS=""
+          if [ "${{ inputs.dry_run }}" = "true" ]; then ARGS="$ARGS --dry-run"; fi
+          if [ -n "${{ inputs.count }}" ]; then ARGS="$ARGS --count ${{ inputs.count }}"; fi
+          if [ -n "${{ inputs.today_from }}" ]; then ARGS="$ARGS --today-from ${{ inputs.today_from }}"; fi
+          python run_daily.py $ARGS
+      - name: Geçmişi kaydet (aynı saat iki kez yüklenmesin)
+        if: always() && inputs.dry_run != true
+        run: |
+          git config user.name "lumo-bot"
+          git config user.email "lumo-bot@users.noreply.github.com"
+          git add state/history.json
+          git diff --cached --quiet || (git commit -qm "history: $(date -u +%F)" && git pull -q --rebase origin main && git push -q origin HEAD:main)
+      - name: Test videolarını indirilebilir sakla (sadece testte, 2 gün)
+        if: always() && inputs.dry_run == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-videolari-${{ github.run_id }}
+          path: |
+            out/**/*.mp4
+            out/**/*.jpg
+          retention-days: 2
+          if-no-files-found: ignore

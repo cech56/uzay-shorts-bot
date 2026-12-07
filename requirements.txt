@@ -1,0 +1,5 @@
+google-api-python-client>=2.200
+google-auth>=2.40
+pyyaml>=6
+numpy>=2.0
+pillow>=11
