@@ -194,7 +194,7 @@ def vignette() -> np.ndarray:
 class Lumo:
     def __init__(self, R: int, rim_color):
         self.R = R
-        self.states = {s: self._body(s, rim_color) for s in ("open", "half", "closed", "wow")}
+        self.states = {s: self._body(s, rim_color) for s in ("open", "half", "closed", "wow", "happy")}
         self.tails = [self._tail(i / 12) for i in range(12)]
         self.glow = glow(R * 3.2, GOLD, 2.4, 0.42)
         self.trail = glow(R * 0.42, GOLD, 1.6, 0.5)
@@ -254,7 +254,10 @@ class Lumo:
         for sx in (-1, 1):
             ex, ey = sx * 0.36, -0.06
             if state == "closed":
-                fd.arc(E(ex, ey + 0.02, 0.15, 0.1), 200, 340, fill=dark, width=int(0.055 * R * S))
+                fd.arc(E(ex, ey - 0.02, 0.15, 0.1), 20, 160, fill=dark, width=int(0.055 * R * S))
+                continue
+            if state == "happy":
+                fd.arc(E(ex, ey + 0.06, 0.15, 0.14), 200, 340, fill=dark, width=int(0.065 * R * S))
                 continue
             sc = 1.15 if state == "wow" else 1.0
             ry = 0.235 * sc * (0.45 if state == "half" else 1)
@@ -265,6 +268,9 @@ class Lumo:
         # ağız
         if state == "wow":
             fd.ellipse(E(0, 0.26, 0.075, 0.09), fill=dark)
+        elif state == "happy":
+            fd.pieslice(E(0, 0.16, 0.17, 0.16), 0, 180, fill=dark)
+            fd.pieslice(E(0, 0.25, 0.08, 0.05), 0, 180, fill=(255, 120, 150, 255))
         else:
             fd.arc(E(0, 0.14, 0.14, 0.12), 25, 155, fill=dark, width=int(0.05 * R * S))
         out = Image.alpha_composite(Image.alpha_composite(body, cheek), feat)
@@ -714,7 +720,7 @@ def render_video(w: dict, music_wav: str, out_mp4: str, preview_png: str | None 
         meteors.append((rng.uniform(0.08, 0.85) * dur, rng.uniform(0.15, 0.9) * W, rng.uniform(0.03, 0.35) * H, ang, meteor_sprite(ang + 180)))
 
     T = TEXT[lang]
-    hook = text_layer([HOOKS[lang][w["hook"]]], [50], [(255, 255, 255, 255)], H * 0.15)
+    hook = text_layer([w.get("hook_text") or HOOKS[lang][w["hook"]]], [50], [(255, 255, 255, 255)], H * 0.15)
     card = text_layer([f"{T['world']} #{w['number']}", w["place"]], [26, 46], [(255, 205, 120, 255), (255, 255, 255, 255)], H * 0.775)
     end = text_layer([T["next"], T["follow"]], [44, 30], [(255, 255, 255, 255), (255, 205, 120, 255)], H * 0.16)
 

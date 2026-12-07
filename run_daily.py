@@ -17,7 +17,7 @@ from zoneinfo import ZoneInfo
 
 import yaml
 
-from bot import fun_music, music, render, world
+from bot import adventure, fun_music, music, render, world
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 STATE = os.path.join(ROOT, "state", "history.json")
@@ -40,7 +40,8 @@ def build_one(args) -> dict:
     base = os.path.join(out_dir, f"{w['hour']:02d}00")
     gen = fun_music.generate_fun if w["music_style"] in fun_music.STYLES else music.generate_ambient
     wav = gen(base + ".wav", w["duration"] + 1, seed=w["seed"], style=w["music_style"])
-    mp4 = render.render_video(w, wav, base + ".mp4", base + ".jpg")
+    rnd = adventure.render_adventure if w.get("story") else render.render_video
+    mp4 = rnd(w, wav, base + ".mp4", base + ".jpg")
     os.remove(wav)
     return {"hour": w["hour"], "mp4": mp4}
 
@@ -66,7 +67,7 @@ def main() -> None:
 
     state = load_state()
     done = {(v["date"], v["hour"]) for v in state["videos"] if v.get("video_id")}
-    worlds = [w for w in world.plan_day(day, cfg["language"], 24, music=cfg.get("music", "fun")) if w["hour"] in hours and (day.isoformat(), w["hour"]) not in done]
+    worlds = [w for w in world.plan_day(day, cfg["language"], 24, music=cfg.get("music", "fun"), style=cfg.get("style", "adventure")) if w["hour"] in hours and (day.isoformat(), w["hour"]) not in done]
     if a.count:
         worlds = worlds[: a.count]
     print(f"Gün: {day} | Üretilecek: {len(worlds)} video | Dil: {cfg['language']} | Test: {a.dry_run}")

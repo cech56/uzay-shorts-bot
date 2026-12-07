@@ -68,6 +68,27 @@ TEXT = {
     "en": {"world": "WORLD", "next": "A new world in 1 hour", "follow": "Follow Lumo"},
 }
 
+STORIES = ["mountains", "ocean", "forest", "escape"]
+SKY_NAMES = ["day", "sunset", "dusk", "night", "rose"]
+STORY_HOOKS = {
+    "tr": {
+        "mountains": ["Lumo dağların arasından geçiyor!", "Bu dağlar hangi gezegende?", "Lumo zirvelerin üstünde takla atıyor", "Hiçbir haritada olmayan dağlar"],
+        "ocean": ["Lumo uzay okyanusuna daldı!", "Bu denizin dibinde ne var?", "Lumo ilk kez yüzüyor", "Başka bir gezegenin okyanusu"],
+        "forest": ["Lumo yıldız meyveleri topluyor", "Bu ağaçlar ışık saçıyor!", "Kaç meyve toplayacak?", "Uzaylı ormanında bir gezinti"],
+        "escape": ["Lumo meteorlardan kaçıyor!", "Gökyüzü yanıyor, kaç Lumo!", "Kıl payı kurtuldu!", "Meteor yağmuruna yakalandı"],
+    },
+    "en": {
+        "mountains": ["Lumo flies between the mountains!", "Which planet are these mountains on?", "Lumo does flips over the peaks", "Mountains on no map"],
+        "ocean": ["Lumo dives into a space ocean!", "What's at the bottom of this sea?", "Lumo swims for the first time", "An ocean on another planet"],
+        "forest": ["Lumo collects star fruits", "These trees are glowing!", "How many fruits will Lumo get?", "A walk through an alien forest"],
+        "escape": ["Lumo escapes a meteor shower!", "The sky is on fire, run Lumo!", "That was close!", "Caught in a meteor storm"],
+    },
+}
+STORY_LABEL = {
+    "tr": {"mountains": "Dağları", "ocean": "Okyanusu", "forest": "Ormanı", "escape": "Kanyonu"},
+    "en": {"mountains": "Mountains", "ocean": "Ocean", "forest": "Forest", "escape": "Canyon"},
+}
+
 CALM_STYLES = ["ambient", "ambient", "strings", "kalimba", "piano"]
 FUN_STYLES = ["chiptune", "pop", "funk", "latin", "cartoon", "synthwave", "disco", "ska"]
 
@@ -76,7 +97,7 @@ def _seed(*parts) -> int:
     return int(hashlib.sha256("|".join(map(str, parts)).encode()).hexdigest()[:12], 16)
 
 
-def plan_day(day: date, lang: str = "tr", count: int = 24, salt: str = "lumo", music: str = "fun") -> list[dict]:
+def plan_day(day: date, lang: str = "tr", count: int = 24, salt: str = "lumo", music: str = "fun", style: str = "adventure") -> list[dict]:
     r = random.Random(_seed(salt, day.isoformat(), "plan"))
     reps = -(-count // len(SCENES))
     for _ in range(200):
@@ -94,6 +115,13 @@ def plan_day(day: date, lang: str = "tr", count: int = 24, salt: str = "lumo", m
         if pool and chunk[0] == pool[-1]:
             chunk.append(chunk.pop(0))
         pool += chunk
+    stories = []
+    while len(stories) < count:
+        ch = STORIES[:]
+        r.shuffle(ch)
+        if stories and ch[0] == stories[-1]:
+            ch.append(ch.pop(0))
+        stories += ch
     worlds, prev_pal = [], -1
     for h in range(count):
         wr = random.Random(_seed(salt, day.isoformat(), h))
@@ -118,13 +146,21 @@ def plan_day(day: date, lang: str = "tr", count: int = 24, salt: str = "lumo", m
             "lang": lang,
         }
         w["place"] = f"{name} {LABEL[lang][scene]}"
+        w["hook_text"] = HOOKS[lang][w["hook"]]
+        if style == "adventure":
+            story = stories[h]
+            w["story"] = story
+            w["sky"] = wr.choice(SKY_NAMES)
+            w["place"] = f"{name} {STORY_LABEL[lang][story]}"
+            w["hook_text"] = wr.choice(STORY_HOOKS[lang][story])
+            w["duration"] = round(wr.uniform(20, 25), 1)
         worlds.append(w)
     return worlds
 
 
 def metadata(w: dict) -> dict:
     lang, place, num = w["lang"], w["place"], w["number"]
-    hook = HOOKS[lang][w["hook"]]
+    hook = w.get("hook_text") or HOOKS[lang][w["hook"]]
     r = random.Random(w["seed"] ^ 0x5EED)
     if lang == "tr":
         title = r.choice([
