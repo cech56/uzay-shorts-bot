@@ -1,9 +1,8 @@
 name: Lumo Instagram Reels
 
 on:
-  # Saatlik çalışma, Instagram yayınlama hatası çözülene kadar kapalı. Açmak için şu iki satırın başındaki # işaretini kaldır:
-  # schedule:
-  #   - cron: "52 * * * *"
+  schedule:
+    - cron: "52 * * * *"   # her saat (saat başına birkaç dakika kala): o saatin videosunu Reels olarak paylaşır
   workflow_dispatch:
     inputs:
       dry_run:

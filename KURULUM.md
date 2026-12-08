@@ -60,4 +60,4 @@ Bot her saat başı, YouTube'daki videonun aynısını Instagram'a Reels olarak 
 4. Panelde **Instagram > API setup with Instagram login > Generate access tokens > Add account** > Instagram'la giriş yap > çıkan token'ı kopyala.
 5. GitHub'da `IG_ACCESS_TOKEN` adıyla secret olarak ekle.
 
-Token 60 günde bir yenilenmeli (aynı 4. adım). Instagram API ile 24 saatte en fazla 50 paylaşım yapılabilir.
+Not: Instagram hesabı bir Facebook Sayfasına bağlı olmalı (lumo.nova → "lumo ve nova" sayfası). Bağlı değilken Meta yayınlamada 2207085 hatası veriyor. Token, süresi dolmayan sistem kullanıcısı token'ıdır. Instagram API ile 24 saatte en fazla 50 paylaşım yapılabilir.
