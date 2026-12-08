@@ -1,0 +1,46 @@
+name: Lumo Saatlik Yayın (YouTube + Instagram)
+
+# Bot bir kez başlayınca ~5,5 saat açık kalır ve her saat başı o saatin videosunu yayınlar.
+# Bitince kendini yeniden başlatır. Saatlik zamanlayıcı sadece döngü bir sebeple durursa yeniden başlatmak için.
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Sadece üret, yükleme (test)"
+        type: boolean
+        default: false
+  schedule:
+    - cron: "17 * * * *"
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency: { group: lumo-hourly, cancel-in-progress: false }
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && pip install -r requirements.txt
+      - name: Saatlik yayın döngüsü
+        env:
+          PYTHONUNBUFFERED: "1"
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_USER_ID: "17841400421999332"
+        run: |
+          git config user.name "lumo-bot"
+          git config user.email "lumo-bot@users.noreply.github.com"
+          if [ "${{ inputs.dry_run }}" = "true" ]; then python hourly.py --dry-run --once; else python hourly.py; fi
+      - name: Kendini yeniden başlat
+        if: always() && inputs.dry_run != true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run hourly.yml --ref main
