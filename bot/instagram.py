@@ -51,6 +51,12 @@ def me(tok: str) -> dict:
     if not uid:
         raise SystemExit("Facebook türü token için IG_USER_ID (Instagram hesap numarası) gerekli.")
     info = _check(requests.get(f"{API}/{uid}", params={"fields": "username", "access_token": tok}, timeout=30))
+    try:  # teşhis: hesap türü ve günlük paylaşım kotası
+        t = requests.get(f"{API}/{uid}", params={"fields": "username,account_type", "access_token": tok}, timeout=30).json()
+        q = requests.get(f"{API}/{uid}/content_publishing_limit", params={"fields": "quota_usage,config", "access_token": tok}, timeout=30).json()
+        print(f"   Hesap: {t} | Kota: {q}")
+    except Exception as e:
+        print(f"   Teşhis alınamadı: {e}")
     return {"user_id": uid, "username": info.get("username")}
 
 

@@ -782,7 +782,8 @@ def render_adventure(w: dict, music_wav: str, out_mp4: str, preview_png: str | N
     nframes = int(dur * FPS)
     cmd = ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
            "-i", music_wav, "-vf", "scale=1080:1920:flags=lanczos", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
-           "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-shortest", "-movflags", "+faststart", out_mp4]
+           "-pix_fmt", "yuv420p", "-profile:v", "high", "-g", "60", "-keyint_min", "60", "-sc_threshold", "0", "-flags", "+cgop",
+           "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-ac", "2", "-shortest", "-movflags", "+faststart", out_mp4]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     try:
         for fi in range(nframes):
